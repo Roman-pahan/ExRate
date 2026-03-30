@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Курсы для внутреннего пользования партнерами</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Курсы</h1>
+
+      <div class="card">
+        <div class="label">1) USDT/RUB (Rapira)</div>
+        <div id="rapiraRate" class="value">—</div>
+        <div id="rapiraExtra" class="sub">Загрузка...</div>
+      </div>
+
+      <div class="card">
+        <div class="label">2) USDT/THB (Bitkub) - 0.25%</div>
+        <div id="thbRate" class="value">—</div>
+        <div id="thbExtra" class="sub">Загрузка...</div>
+      </div>
+
+      <div class="card">
+        <div class="label">3) Себестоимость</div>
+        <div id="crossRate" class="value">—</div>
+        <div id="crossExtra" class="sub">
+          Формула: (первый курс / второй курс) × 1.03
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">4) Себестоимость с выводом в бат</div>
+        <div id="costRate" class="value">—</div>
+        <div id="costExtra" class="sub">Формула: третья ячейка × 1.02</div>
+      </div>
+
+      <div class="card">
+        <div class="label">5) Партнёры по 3%</div>
+        <div id="partner3Rate" class="value">—</div>
+        <div id="partner3Extra" class="sub">
+          Формула: четвёртая ячейка × 1.09
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">6) Партнёры по 4%</div>
+        <div id="partner4Rate" class="value">—</div>
+        <div id="partner4Extra" class="sub">
+          Формула: четвёртая ячейка × 1.12
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">7) Партнёры по 5%</div>
+        <div id="partner5Rate" class="value">—</div>
+        <div id="partner5Extra" class="sub">
+          Формула: четвёртая ячейка × 1.15
+        </div>
+      </div>
+
+      <button id="reloadBtn">Обновить</button>
+      <div id="updatedAt" class="footer"></div>
+      <div id="error" class="error"></div>
+    </div>
+
+    <script>
+      const rapiraRate = document.getElementById("rapiraRate");
+      const rapiraExtra = document.getElementById("rapiraExtra");
+      const thbRate = document.getElementById("thbRate");
+      const thbExtra = document.getElementById("thbExtra");
+      const crossRate = document.getElementById("crossRate");
+      const crossExtra = document.getElementById("crossExtra");
+      const costRate = document.getElementById("costRate");
+      const costExtra = document.getElementById("costExtra");
+      const partner3Rate = document.getElementById("partner3Rate");
+      const partner3Extra = document.getElementById("partner3Extra");
+      const partner4Rate = document.getElementById("partner4Rate");
+      const partner4Extra = document.getElementById("partner4Extra");
+      const partner5Rate = document.getElementById("partner5Rate");
+      const partner5Extra = document.getElementById("partner5Extra");
+      const updatedAt = document.getElementById("updatedAt");
+      const errorBox = document.getElementById("error");
+      const reloadBtn = document.getElementById("reloadBtn");
+
+      function formatNumber(value, digits = 4) {
+        return new Intl.NumberFormat("ru-RU", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: digits,
+        }).format(value);
+      }
+
+      function formatTime(iso) {
+        return new Date(iso).toLocaleString("ru-RU");
+      }
+
+      async function loadRates() {
+        errorBox.textContent = "";
+        try {
+          const response = await fetch("/api/rates");
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Ошибка");
+          }
+
+          rapiraRate.textContent = formatNumber(data.rapira.close, 4);
+          rapiraExtra.textContent = `bid: ${formatNumber(data.rapira.bid, 4)} | ask: ${formatNumber(data.rapira.ask, 4)}`;
+
+          thbRate.textContent = formatNumber(data.bitkub.minus025, 4);
+          thbExtra.textContent = `Bitkub: ${formatNumber(data.bitkub.raw, 4)} | ключ: ${data.bitkub.symbol}`;
+
+          crossRate.textContent = formatNumber(data.calc.crossPlus3, 6);
+          crossExtra.textContent = `Формула: (${formatNumber(data.rapira.close, 4)} / ${formatNumber(data.bitkub.minus025, 4)}) × 1.03`;
+
+          costRate.textContent = formatNumber(
+            data.calc.costWithWithdrawalThb,
+            6,
+          );
+          costExtra.textContent = `Формула: ${formatNumber(data.calc.crossPlus3, 6)} × 1.02`;
+
+          partner3Rate.textContent = formatNumber(data.calc.partner3, 6);
+          partner3Extra.textContent = `3%: ${formatNumber(data.calc.costWithWithdrawalThb, 6)} × 1.09`;
+
+          partner4Rate.textContent = formatNumber(data.calc.partner4, 6);
+          partner4Extra.textContent = `4%: ${formatNumber(data.calc.costWithWithdrawalThb, 6)} × 1.12`;
+
+          partner5Rate.textContent = formatNumber(data.calc.partner5, 6);
+          partner5Extra.textContent = `5%: ${formatNumber(data.calc.costWithWithdrawalThb, 6)} × 1.15`;
+
+          updatedAt.textContent = `Обновлено: ${formatTime(data.updatedAt)}`;
+        } catch (error) {
+          errorBox.textContent = error.message;
+        }
+      }
+
+      reloadBtn.addEventListener("click", loadRates);
+      loadRates();
+      setInterval(loadRates, 15000);
+    </script>
+  </body>
+</html>
